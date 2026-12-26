@@ -130,7 +130,7 @@ function estimateRoadKm(straightKm) {
 
 function parseLiveHM(str) {
   if (!str || typeof str !== 'string') return null;
-  const m = str.trim().match(/^(\d{1,2}):(\d{2})$/);
+  const m = str.trim().match(/^(\d{1,2})[:.](\d{2})$/);
   if (!m) return null;
   return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
 }
@@ -690,7 +690,13 @@ function fetchRapidApiTrainSchedule(trainNo) {
 function fmtLiveTime(val, fallback) {
   if (val === undefined || val === null || val === '') return fallback;
   if (typeof val === 'number' && Number.isFinite(val)) return fmtHM(val);
-  if (typeof val === 'string' && /^\d+$/.test(val.trim())) return fmtHM(Number(val.trim()));
+  if (typeof val === 'string') {
+    const s = val.trim();
+    if (/^\d+$/.test(s)) return fmtHM(Number(s));
+    const dot = s.match(/^(\d{1,2})\.(\d{2})$/);
+    if (dot) return `${String(dot[1]).padStart(2, '0')}:${dot[2]}`;
+    return s;
+  }
   return String(val);
 }
 
