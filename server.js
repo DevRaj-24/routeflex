@@ -521,12 +521,20 @@ function writeLiveCache(trainNo, payload) {
   return entry;
 }
 
+function toDDMMYYYY(isoDate) {
+  const m = String(isoDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : isoDate;
+}
+
 function fetchRapidApiBetweenStations(fromCode, toCode, dateStr) {
   return new Promise((resolve, reject) => {
+    const apiPath = RAPIDAPI_HOST.includes('irctc-indian-railway-pnr-status')
+      ? `/between/${encodeURIComponent(fromCode)}/${encodeURIComponent(toCode)}?date=${encodeURIComponent(toDDMMYYYY(dateStr))}`
+      : `/api/v3/trainBetweenStations?fromStationCode=${encodeURIComponent(fromCode)}&toStationCode=${encodeURIComponent(toCode)}&dateOfJourney=${encodeURIComponent(dateStr)}`;
     const req = https.request(
       {
         hostname: RAPIDAPI_HOST,
-        path: `/api/v3/trainBetweenStations?fromStationCode=${encodeURIComponent(fromCode)}&toStationCode=${encodeURIComponent(toCode)}&dateOfJourney=${encodeURIComponent(dateStr)}`,
+        path: apiPath,
         method: 'GET',
         headers: {
           'x-rapidapi-key': RAPIDAPI_KEY,
