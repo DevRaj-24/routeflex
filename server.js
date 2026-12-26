@@ -706,22 +706,22 @@ function normalizeLiveSchedule(trainNo, apiJson) {
     : rawRoute;
 
   const stops = filteredRoute.map((s, idx) => {
-    const code = String(s.station_code || s.stationCode || '').trim().toUpperCase();
+    const code = String(s.station_code || s.stationCode || s.code || '').trim().toUpperCase();
     const st = stationMap.get(code);
-    const arrRaw = s.sta ?? s.arrivalTime ?? s.arr;
-    const depRaw = s.std ?? s.departureTime ?? s.dep;
+    const arrRaw = s.sta ?? s.arrivalTime ?? s.arr ?? s.arrival_time ?? s.arr_time ?? s.arrival ?? s.schArrTime;
+    const depRaw = s.std ?? s.departureTime ?? s.dep ?? s.departure_time ?? s.dep_time ?? s.departure ?? s.schDepTime;
     const arrStr = idx === 0 ? 'Source' : fmtLiveTime(arrRaw, '—');
     const depStr = idx === filteredRoute.length - 1 ? 'Dest' : fmtLiveTime(depRaw, arrStr === 'Source' ? fmtLiveTime(arrRaw, '—') : arrStr);
-    const dayNum = Number(s.day || (typeof arrRaw === 'number' ? Math.floor(arrRaw / 1440) + 1 : 1)) || 1;
+    const dayNum = Number(s.day || s.dayCount || (typeof arrRaw === 'number' ? Math.floor(arrRaw / 1440) + 1 : 1)) || 1;
     return {
       seq: idx + 1,
       code,
-      name: s.station_name || s.stationName || (st ? st.name : code),
+      name: s.station_name || s.stationName || s.name || (st ? st.name : code),
       lat: st ? st.lat : null,
       lon: st ? st.lon : null,
       arrival: arrStr,
       departure: depStr,
-      haltMin: Number(s.halt || s.haltTime || 0) || 0,
+      haltMin: Number(s.halt || s.haltTime || s.halt_time || 0) || 0,
       day: dayNum,
     };
   });
