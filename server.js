@@ -994,18 +994,32 @@ const server = http.createServer((req, res) => {
     const destAllMap = new Map([[destSt.code, 0]]);
     for (const s of nearbyDests) destAllMap.set(s.code, s.distanceKm);
 
-    // 1. Exact Direct Trains (local + live RapidAPI merge)
+    // 1. Exact Direct Trains (local + live RapidAPI merge, keeping non-exact origins in nearbyDirect)
     const exactLocal = findDirectTrains(fromExactMap, destExactMap);
     getLiveBetweenStations(originSt, destSt, journeyDate).then((liveItems) => {
       const exactMap = new Map();
+      const liveNearby = [];
       for (const t of exactLocal) exactMap.set(t.trainNo, t);
-      for (const lt of liveItems) exactMap.set(lt.trainNo, lt);
+      for (const lt of liveItems) {
+        if (lt.fromCode === originSt.code && lt.toCode === destSt.code) {
+          exactMap.set(lt.trainNo, lt);
+        } else {
+          liveNearby.push(lt);
+        }
+      }
       const exactDirect = Array.from(exactMap.values()).sort((a, b) => a.durationMin - b.durationMin);
 
       // 2. Nearby Origin (and optional nearby dest) Direct Trains
       const allDirect = findDirectTrains(fromAllMap, destAllMap);
       const exactTrainNos = new Set(exactDirect.map((t) => t.trainNo));
-      const nearbyDirect = allDirect.filter((t) => !exactTrainNos.has(t.trainNo));
+      const nearbyMap = new Map();
+      for (const t of allDirect) {
+        if (!exactTrainNos.has(t.trainNo)) nearbyMap.set(t.trainNo, t);
+      }
+      for (const lt of liveNearby) {
+        if (!exactTrainNos.has(lt.trainNo)) nearbyMap.set(lt.trainNo, lt);
+      }
+      const nearbyDirect = Array.from(nearbyMap.values());
       nearbyDirect.sort((a, b) => {
         if (Math.abs(a.boardingDistanceKm - b.boardingDistanceKm) > 15) {
           return a.boardingDistanceKm - b.boardingDistanceKm;
