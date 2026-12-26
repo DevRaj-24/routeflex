@@ -1140,6 +1140,19 @@ const server = http.createServer((req, res) => {
     });
   }
 
+  if (p === '/api/stations/live-search') {
+    const q = (parsed.searchParams.get('q') || '').trim();
+    const limit = Math.min(Math.max(parseInt(parsed.searchParams.get('limit') || '15', 10) || 15, 1), 30);
+    if (!q) return sendJson(res, 200, { query: q, stations: [] });
+    if (RAPIDAPI_KEY && RAPIDAPI_HOST.includes('irctc-indian-railway-pnr-status')) {
+      fetchRapidApiPath(`/autocomplete/station/${encodeURIComponent(q)}?limit=${limit}`)
+        .then((apiJson) => sendJson(res, 200, { query: q, source: 'live', stations: apiJson.data || apiJson }))
+        .catch(() => sendJson(res, 502, { error: 'Live station autocomplete failed' }));
+      return;
+    }
+    return sendJson(res, 503, { error: 'Live station autocomplete requires irctc-indian-railway-pnr-status.' });
+  }
+
   if (p === '/api/train-search') {
     const q = (parsed.searchParams.get('q') || '').trim();
     const limit = Math.min(Math.max(parseInt(parsed.searchParams.get('limit') || '15', 10) || 15, 1), 30);
