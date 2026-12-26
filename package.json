@@ -1,0 +1,14 @@
+{
+  "name": "routeflex",
+  "version": "1.0.0",
+  "description": "RouteFlex — Smart Indian Railways nearby-station & two-train connection planner with compulsory delay-proof gap times.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build-data": "python3 scripts/build_data.py"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}

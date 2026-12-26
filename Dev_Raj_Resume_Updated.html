@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dev Raj — Resume</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 0.36in 0.48in;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #111;
+      font-size: 9.2pt;
+      line-height: 1.24;
+      background: #f5f5f5;
+    }
+    .page {
+      max-width: 8.27in;
+      margin: 12px auto;
+      padding: 0.36in 0.48in;
+      background: #fff;
+      box-shadow: 0 2px 14px rgba(0,0,0,0.08);
+    }
+    @media print {
+      body { background: #fff; }
+      .page { margin: 0; padding: 0; box-shadow: none; max-width: none; }
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 7px;
+    }
+    .header h1 {
+      margin: 0 0 2px;
+      font-size: 17.5pt;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .contact {
+      font-size: 8.6pt;
+      color: #222;
+    }
+    .contact a {
+      color: #111;
+      text-decoration: underline;
+    }
+    h2 {
+      font-size: 9.8pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border-bottom: 1.2px solid #111;
+      padding-bottom: 1.5px;
+      margin: 7px 0 3.5px;
+    }
+    p {
+      margin: 0 0 3px;
+    }
+    .entry {
+      margin-bottom: 4.5px;
+    }
+    .entry-head {
+      font-weight: 700;
+      font-size: 9.2pt;
+    }
+    .entry-sub {
+      font-weight: 400;
+      font-style: italic;
+    }
+    ul {
+      margin: 1.5px 0 0 16px;
+      padding: 0;
+    }
+    li {
+      margin-bottom: 1.2px;
+    }
+    .skills p {
+      margin: 0 0 1.8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <h1>DEV RAJ</h1>
+      <div class="contact">
+        Patna, Bihar, India | +91 9471021680 |
+        <a href="mailto:letsmaildevraj@gmail.com">letsmaildevraj@gmail.com</a> |
+        <a href="https://www.linkedin.com/in/dev-raj-45792935a">linkedin.com/in/dev-raj-45792935a</a>
+      </div>
+    </div>
+
+    <h2>Professional Summary</h2>
+    <p>
+      Computer Science undergraduate specializing in Data Science at Vellore Institute of Technology (VIT), Vellore,
+      with a CGPA of 8.61. Selected for the Visteon Scholar Program and Google Student Ambassador Program.
+      Completed a Data Science internship at 3Skill and built full-stack and machine learning projects using Python,
+      Node.js, and JavaScript. Seeking an internship in software engineering or data science.
+    </p>
+
+    <h2>Education</h2>
+    <p><strong>Vellore Institute of Technology (VIT), Vellore</strong> | B.Tech, Computer Science (Specialization in Data Science) | Expected 2028 | CGPA: 8.61</p>
+    <p><strong>Mother Teresa Vidyapeeth, Muzaffarpur</strong> | Class XII, CBSE | 2023 | 83.8%</p>
+    <p><strong>North Point Children School, Muzaffarpur</strong> | Class X, ICSE | 2021 | 86%</p>
+
+    <h2>Technical Skills</h2>
+    <div class="skills">
+      <p><strong>Programming Languages:</strong> Python, JavaScript (ES6+), C, C++, Java</p>
+      <p><strong>Data Science &amp; Machine Learning:</strong> Pandas, NumPy, Matplotlib, Scikit-learn, Data Cleaning, Exploratory Data Analysis (EDA), Data Visualization, Regression</p>
+      <p><strong>Web &amp; Backend Development:</strong> Node.js, REST APIs, HTML5, CSS3, Leaflet.js, Streamlit</p>
+      <p><strong>Core Concepts:</strong> Data Structures and Algorithms, Object-Oriented Programming, Database Management Systems, SQL, Graph Routing &amp; Caching</p>
+      <p><strong>Tools &amp; Platforms:</strong> Git, GitHub, VS Code, Jupyter Notebook, Linux</p>
+    </div>
+
+    <h2>Projects</h2>
+    <div class="entry">
+      <div class="entry-head">
+        RouteFlex — Indian Railways Smart Route &amp; Two-Train Planner |
+        <span class="entry-sub">Node.js, Python, JavaScript, REST APIs, Leaflet.js</span>
+        | <a href="https://routeflex-kik3.onrender.com" style="color:#111;text-decoration:underline;font-weight:400;">Live Demo</a>
+        | <a href="https://github.com/DevRaj-24/routeflex" style="color:#111;text-decoration:underline;font-weight:400;">GitHub</a>
+      </div>
+      <ul>
+        <li>Built a web app that helps travelers find direct trains from nearby stations and plan 2-train journeys when no direct train is available, using a cleaned dataset of 8,991 Indian Railways stations and 5,197 trains.</li>
+        <li>Added radius-based nearby station search (0–500 km) for both origin and destination, along with a configurable layover buffer (30 min–12 hrs) to handle train delays.</li>
+        <li>Cleaned noisy schedule data by removing non-stop pass-through entries and displayed interactive route maps using Leaflet.js and OpenStreetMap.</li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <div class="entry-head">Car Price Predictor | <span class="entry-sub">Python, Pandas, Scikit-learn, Streamlit</span></div>
+      <ul>
+        <li>Cleaned a used-car dataset and compared Linear Regression, Random Forest, and Gradient Boosting models using R-squared and Mean Absolute Error (MAE).</li>
+        <li>Built a Streamlit application that estimates resale price from year, mileage, fuel type, and brand.</li>
+      </ul>
+    </div>
+
+    <h2>Work Experience</h2>
+    <div class="entry">
+      <div class="entry-head">Visteon Scholar Program | Selected Scholar</div>
+      <ul>
+        <li>Selected for Visteon's SCHOLAR program for engineering students.</li>
+        <li>Focus area: automotive software, including connected car and infotainment systems.</li>
+      </ul>
+    </div>
+    <div class="entry">
+      <div class="entry-head">Google | Student Ambassador</div>
+      <ul>
+        <li>Selected to represent Google on campus and help students engage with technical initiatives and workshops.</li>
+      </ul>
+    </div>
+    <div class="entry">
+      <div class="entry-head">3Skill | Data Science Intern</div>
+      <ul>
+        <li>Performed data analysis in Python using Pandas, NumPy, and Matplotlib.</li>
+        <li>Cleaned datasets and created visualizations to extract insights from sample data.</li>
+      </ul>
+    </div>
+    <div class="entry">
+      <div class="entry-head">Indian Space Lab | Space Technology Intern</div>
+      <ul>
+        <li>Processed project data and implemented core algorithms for assigned modules.</li>
+        <li>Collaborated with team members to deliver tasks within project deadlines.</li>
+      </ul>
+    </div>
+    <div class="entry">
+      <div class="entry-head">Perplexity | Campus Ambassador</div>
+      <ul>
+        <li>Shared referral content with fellow students to introduce them to the platform.</li>
+        <li>Encouraged students to use the AI search tool for research and studying.</li>
+      </ul>
+    </div>
+
+    <h2>Achievements</h2>
+    <ul>
+      <li>Selected for the Visteon Scholar Program.</li>
+      <li>Selected as a Google Student Ambassador to represent Google on campus.</li>
+      <li>Selected for the Infosys Springboard industry-led learning program.</li>
+      <li>Secured a Space Technology internship at Indian Space Lab.</li>
+    </ul>
+  </div>
+</body>
+</html>

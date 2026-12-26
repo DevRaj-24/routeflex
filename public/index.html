@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RouteFlex — Smart Indian Railways Nearby &amp; Two-Train Planner</title>
+  <meta name="description" content="Find direct trains from nearby stations within 50–500 km and build delay-safe 2-train Indian Railways journeys across 8,991 stations." />
+  <meta name="theme-color" content="#0b1630" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="3" width="16" height="16" rx="3"/>
+            <path d="M4 11h16"/>
+            <path d="M12 3v8"/>
+            <path d="m8 19-2 3"/>
+            <path d="m18 22-2-3"/>
+            <circle cx="9" cy="15" r="1"/>
+            <circle cx="15" cy="15" r="1"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">Route<span>Flex</span></span>
+          <span class="brand-tag">Indian Railways</span>
+        </div>
+      </div>
+      <div class="meta-pills" id="metaPills">
+        <span class="meta-pill"><span class="dot live"></span> <span id="statStations">8,991</span> Stations</span>
+        <span class="meta-pill"><span id="statTrains">5,197</span> Trains</span>
+        <span class="meta-pill pill-accent">Delay-Safe Planner</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero + Search Card -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-copy">
+        <h1>No direct train? <span>Flex your station &amp; plan smart.</span></h1>
+        <p>Find direct trains from nearby stations within your chosen kilometer radius, or build delay-proof 2-train journeys with a compulsory transfer gap.</p>
+      </div>
+
+      <div class="search-card">
+        <form id="searchForm" autocomplete="off">
+          <!-- Stations Row -->
+          <div class="stations-row">
+            <div class="field autocomplete-wrap">
+              <label for="fromInput">From Station</label>
+              <div class="input-shell">
+                <span class="input-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 0 0-8-8Z"/></svg>
+                </span>
+                <input id="fromInput" type="text" placeholder="Type station name or code (e.g. HJP, Hajipur)" value="HJP — Hajipur Jn" />
+                <span class="code-badge" id="fromBadge">HJP</span>
+              </div>
+              <div class="dropdown" id="fromDropdown"></div>
+            </div>
+
+            <button type="button" class="swap-btn" id="swapBtn" title="Swap stations" aria-label="Swap stations">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+            </button>
+
+            <div class="field autocomplete-wrap">
+              <label for="toInput">To Station</label>
+              <div class="input-shell">
+                <span class="input-icon dest">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                </span>
+                <input id="toInput" type="text" placeholder="Type station name or code (e.g. KPD, Katpadi)" value="KPD — Katpadi Jn" />
+                <span class="code-badge dest" id="toBadge">KPD</span>
+              </div>
+              <div class="dropdown" id="toDropdown"></div>
+            </div>
+          </div>
+
+          <!-- Controls Row -->
+          <div class="controls-grid">
+            <!-- Nearby Radius -->
+            <div class="slider-box">
+              <div class="slider-head">
+                <span class="slider-label">Nearby Boarding Radius</span>
+                <span class="slider-val" id="radiusVal">200 km</span>
+              </div>
+              <input type="range" id="radiusSlider" min="0" max="500" step="25" value="200" />
+              <div class="preset-chips" data-target="radius">
+                <button type="button" data-val="50">50 km</button>
+                <button type="button" data-val="100">100 km</button>
+                <button type="button" data-val="200" class="active">200 km</button>
+                <button type="button" data-val="300">300 km</button>
+                <button type="button" data-val="500">500 km</button>
+              </div>
+            </div>
+
+            <!-- Compulsory Gap Time -->
+            <div class="slider-box">
+              <div class="slider-head">
+                <span class="slider-label">Compulsory Gap Between 2 Trains</span>
+                <span class="slider-val gap-badge safe" id="gapVal">4 hrs (Safe)</span>
+              </div>
+              <input type="range" id="gapSlider" min="30" max="720" step="30" value="240" />
+              <div class="preset-chips" data-target="gap">
+                <button type="button" data-val="60">1 hr</button>
+                <button type="button" data-val="120">2 hrs</button>
+                <button type="button" data-val="180">3 hrs</button>
+                <button type="button" data-val="240" class="active">4 hrs</button>
+                <button type="button" data-val="360">6 hrs</button>
+                <button type="button" data-val="480">8 hrs</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Actions -->
+          <div class="form-footer">
+            <div class="toggles-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="destRadiusToggle" checked />
+                <span>Also search nearby destination stations:</span>
+                <select id="destRadiusSelect" style="border:1px solid var(--border);border-radius:7px;padding:3px 7px;font-family:inherit;font-size:0.8rem;font-weight:600;background:#fff;color:var(--text);">
+                  <option value="same" selected>Same radius</option>
+                  <option value="50">50 km</option>
+                  <option value="100">100 km</option>
+                  <option value="150">150 km</option>
+                  <option value="200">200 km</option>
+                </select>
+              </label>
+              <div class="max-gap-wrap">
+                <span>Travel date:</span>
+                <input type="date" id="dateInput" style="border:1px solid var(--border);border-radius:8px;padding:4px 8px;font-family:inherit;font-size:0.82rem;font-weight:600;background:#fff;color:var(--text);" />
+              </div>
+              <div class="max-gap-wrap">
+                <span>Max layover:</span>
+                <select id="maxGapSelect">
+                  <option value="480">8 hrs</option>
+                  <option value="720">12 hrs</option>
+                  <option value="960" selected>16 hrs</option>
+                  <option value="1440">24 hrs</option>
+                </select>
+              </div>
+              <button type="button" class="festival-btn" id="festivalModeBtn" title="Boost radius to 300 km &amp; safe gap to 6 hrs for waitlisted/festival travel">
+                🎉 Waitlisted / Festival Mode
+              </button>
+            </div>
+
+            <button type="submit" class="search-btn" id="searchBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              Find Best Routes
+            </button>
+          </div>
+        </form>
+
+        <!-- Quick Demo Examples -->
+        <div class="quick-routes">
+          <span class="qr-label">Try popular:</span>
+          <button type="button" class="qr-chip" data-from="HJP" data-to="KPD" data-r="200" data-g="240">HJP → KPD</button>
+          <button type="button" class="qr-chip" data-from="DBG" data-to="MAS" data-r="200" data-g="240">DBG → MAS</button>
+          <button type="button" class="qr-chip" data-from="GKP" data-to="SBC" data-r="250" data-g="240">GKP → SBC</button>
+          <button type="button" class="qr-chip" data-from="PNBE" data-to="TVC" data-r="200" data-g="180">PNBE → TVC</button>
+          <button type="button" class="qr-chip" data-from="MFP" data-to="CSMT" data-r="150" data-g="180">MFP → CSMT</button>
+          <button type="button" class="qr-chip" data-from="RNC" data-to="NDLS" data-r="200" data-g="180">RNC → NDLS</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="container workspace" id="workspace">
+    <!-- Loading State -->
+    <div id="loadingBanner" class="loading-banner hidden">
+      <div class="spinner"></div>
+      <span>Scanning 8,991 stations &amp; 5,197 Indian Railways train timetables…</span>
+    </div>
+
+    <!-- Error Banner -->
+    <div id="errorBanner" class="error-banner hidden"></div>
+
+    <!-- Summary Bar -->
+    <div id="summaryBar" class="summary-bar hidden">
+      <div class="summary-left">
+        <div class="summary-route" id="summaryRoute"></div>
+        <div class="summary-sub" id="summarySub"></div>
+      </div>
+      <div class="summary-stats">
+        <div class="sstat">
+          <strong id="countExact">0</strong>
+          <span>Exact Direct</span>
+        </div>
+        <div class="sstat">
+          <strong id="countNearby">0</strong>
+          <span>Nearby Direct</span>
+        </div>
+        <div class="sstat">
+          <strong id="countTwoTrain">0</strong>
+          <span>2-Train Plans</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Two-column layout: Results + Interactive Map -->
+    <div class="results-grid hidden" id="resultsGrid">
+      <section class="results-col">
+        <!-- Tabs -->
+        <div class="tabs-bar">
+          <button type="button" class="tab-btn active" data-tab="nearby">
+            Nearby Direct <span class="tab-count" id="tabNearbyCount">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="exact">
+            Exact Direct <span class="tab-count" id="tabExactCount">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="twotrain">
+            2-Train Plans <span class="tab-count" id="tabTwoTrainCount">0</span>
+          </button>
+        </div>
+
+        <!-- Toolbar (Station filter chips for Nearby / Sort for 2-Train) -->
+        <div class="filter-bar" id="filterBar"></div>
+
+        <!-- Cards Container -->
+        <div class="cards-list" id="cardsList"></div>
+      </section>
+
+      <!-- Map Panel -->
+      <aside class="map-col">
+        <div class="map-card">
+          <div class="map-header">
+            <div>
+              <h3>Live Route &amp; Radius Map</h3>
+              <p id="mapSubtitle">Click any route card to highlight its path</p>
+            </div>
+            <button type="button" class="fit-btn" id="fitMapBtn" title="Reset map view">Reset</button>
+          </div>
+          <div id="routeMap" class="route-map"></div>
+          <div class="map-legend">
+            <span><i class="leg-dot origin"></i> Origin</span>
+            <span><i class="leg-dot nearby"></i> Nearby Boarding</span>
+            <span><i class="leg-dot hub"></i> Transfer Hub</span>
+            <span><i class="leg-dot dest"></i> Destination</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Timetable Drawer Modal -->
+  <div class="modal-backdrop hidden" id="timetableModal">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div>
+          <span class="train-type-badge" id="modalType">SF</span>
+          <h2 id="modalTitle">Train Timetable</h2>
+          <p id="modalMeta"></p>
+        </div>
+        <button type="button" class="close-btn" id="closeModalBtn" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>RouteFlex</strong> — Built on full Indian Railways station &amp; timetable network data (<span id="footerStats">8,991 stations · 5,197 trains</span>), normalized with updated station codes (<code>DDU</code>, <code>PRYJ</code>, <code>CSMT</code>, <code>RKMP</code>, <code>VGLJ</code>, <code>AYC</code>) and modern trains.
+      </div>
+      <div class="footer-note">
+        Schedules are for smart journey planning. Always confirm live running status, days of run, and seat availability on IRCTC / NTES before booking.
+      </div>
+      <div class="footer-creator">
+        <span>Built by <strong>Dev Raj</strong></span>
+        <span class="fc-sep">·</span>
+        <a href="https://www.linkedin.com/in/dev-raj-45792935a" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <span class="fc-sep">·</span>
+        <a href="mailto:letsmaildevraj@gmail.com">letsmaildevraj@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/app.js"></script>
+</body>
+</html>
