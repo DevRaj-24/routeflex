@@ -649,10 +649,13 @@ async function getLiveBetweenStations(originSt, destSt, dateStr) {
 
 function fetchRapidApiTrainSchedule(trainNo) {
   return new Promise((resolve, reject) => {
+    const apiPath = RAPIDAPI_HOST.includes('irctc-indian-railway-pnr-status')
+      ? `/schedule/${encodeURIComponent(trainNo)}`
+      : `/api/v1/getTrainSchedule?trainNo=${encodeURIComponent(trainNo)}`;
     const req = https.request(
       {
         hostname: RAPIDAPI_HOST,
-        path: `/api/v1/getTrainSchedule?trainNo=${encodeURIComponent(trainNo)}`,
+        path: apiPath,
         method: 'GET',
         headers: {
           'x-rapidapi-key': RAPIDAPI_KEY,
