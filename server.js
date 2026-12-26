@@ -569,20 +569,22 @@ function getDefaultJourneyDate() {
 }
 
 function normalizeBetweenStationsItem(item, originSt, destSt) {
-  const no = String(item.train_number || '').trim();
+  const no = String(item.train_number || item.train_no || '').trim();
   if (!no) return null;
-  const fromCode = String(item.from || originSt.code).trim().toUpperCase();
-  const toCode = String(item.to || destSt.code).trim().toUpperCase();
+  const fromCode = String(item.from || item.from_stn_code || originSt.code).trim().toUpperCase();
+  const toCode = String(item.to || item.to_stn_code || destSt.code).trim().toUpperCase();
   const fSt = stationMap.get(fromCode) || originSt;
   const tSt = stationMap.get(toCode) || destSt;
-  const depStr = item.from_std || item.from_sta || '—';
-  const arrStr = item.to_sta || item.to_std || '—';
+  const depStr = fmtLiveTime(item.from_std || item.from_sta || item.from_time, '—');
+  const arrStr = fmtLiveTime(item.to_sta || item.to_std || item.to_time, '—');
   const depMod = parseLiveHM(depStr) ?? 0;
   const arrMod = parseLiveHM(arrStr) ?? 0;
-  const durParts = String(item.duration || '0:0').split(':');
+  const rawDur = String(item.duration || item.travel_time || '0:0').replace('.', ':');
+  const durParts = rawDur.split(':');
   const durationMin = (parseInt(durParts[0], 10) || 0) * 60 + (parseInt(durParts[1], 10) || 0);
-  const runDays = Array.isArray(item.run_days)
-    ? (item.run_days.length === 7 ? 'Daily' : item.run_days.join(', '))
+  const daysArr = Array.isArray(item.run_days) ? item.run_days : (Array.isArray(item.runs_on) ? item.runs_on : null);
+  const runDays = daysArr
+    ? (daysArr.length === 7 ? 'Daily' : daysArr.join(', '))
     : 'Check IRCTC';
   const fromDist = fSt.lat !== null && originSt.lat !== null && fromCode !== originSt.code
     ? Math.round(haversineKm(originSt.lat, originSt.lon, fSt.lat, fSt.lon) * 10) / 10
@@ -590,6 +592,9 @@ function normalizeBetweenStationsItem(item, originSt, destSt) {
   const toDist = tSt.lat !== null && destSt.lat !== null && toCode !== destSt.code
     ? Math.round(haversineKm(destSt.lat, destSt.lon, tSt.lat, tSt.lon) * 10) / 10
     : 0;
+  const computedDayDiff = durationMin > 0
+    ? Math.max(0, Math.floor((depMod + durationMin) / 1440))
+    : Math.max(0, Number(item.to_day || 0) - Number(item.from_day || 0));
 
   return {
     trainNo: no,
@@ -599,20 +604,20 @@ function normalizeBetweenStationsItem(item, originSt, destSt) {
     updated: true,
     liveSynced: true,
     fromCode,
-    fromName: fSt.name || item.from_station_name || fromCode,
+    fromName: fSt.name || item.from_station_name || item.from_stn_name || fromCode,
     fromLat: fSt.lat,
     fromLon: fSt.lon,
     toCode,
-    toName: tSt.name || item.to_station_name || toCode,
+    toName: tSt.name || item.to_station_name || item.to_stn_name || toCode,
     toLat: tSt.lat,
     toLon: tSt.lon,
     depTime: depStr,
     arrTime: arrStr,
     depMod,
     arrMod,
-    dayDiff: Math.max(0, Number(item.to_day || 0) - Number(item.from_day || 0)),
+    dayDiff: computedDayDiff,
     depDay: Number(item.from_day || 0) + 1,
-    arrDay: Number(item.to_day || 0) + 1,
+    arrDay: computedDayDiff + 1,
     durationMin,
     durationText: fmtDuration(durationMin),
     halts: Number(item.halt_stn || 0),
@@ -644,7 +649,9 @@ async function getLiveBetweenStations(originSt, destSt, dateStr) {
   if (cached && Array.isArray(cached.items)) return cached.items;
   try {
     const apiJson = await fetchRapidApiBetweenStations(originSt.code, destSt.code, dateStr);
-    const rawList = Array.isArray(apiJson && apiJson.data) ? apiJson.data : [];
+    const rawList = Array.isArray(apiJson && apiJson.data)
+      ? apiJson.data
+      : (Array.isArray(apiJson && apiJson.data && apiJson.data.trains) ? apiJson.data.trains : []);
     const items = rawList
       .map((item) => normalizeBetweenStationsItem(item, originSt, destSt))
       .filter(Boolean);
