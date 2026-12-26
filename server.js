@@ -655,6 +655,40 @@ async function getLiveBetweenStations(originSt, destSt, dateStr) {
   }
 }
 
+function fetchRapidApiPath(apiPath) {
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      {
+        hostname: RAPIDAPI_HOST,
+        path: apiPath,
+        method: 'GET',
+        headers: {
+          'x-rapidapi-key': RAPIDAPI_KEY,
+          'x-rapidapi-host': RAPIDAPI_HOST,
+        },
+        timeout: 15000,
+      },
+      (resp) => {
+        let body = '';
+        resp.on('data', (chunk) => (body += chunk));
+        resp.on('end', () => {
+          if (resp.statusCode < 200 || resp.statusCode >= 300) {
+            return reject(new Error(`Live API returned HTTP ${resp.statusCode}`));
+          }
+          try {
+            resolve(JSON.parse(body));
+          } catch (e) {
+            reject(new Error('Invalid JSON from live API'));
+          }
+        });
+      }
+    );
+    req.on('timeout', () => req.destroy(new Error('Live API request timed out')));
+    req.on('error', reject);
+    req.end();
+  });
+}
+
 function fetchRapidApiTrainSchedule(trainNo) {
   return new Promise((resolve, reject) => {
     const apiPath = RAPIDAPI_HOST.includes('irctc-indian-railway-pnr-status')
@@ -1104,6 +1138,74 @@ const server = http.createServer((req, res) => {
         ? 'Live API is active and caching schedules.'
         : 'Copy .env.example to .env and set RAPIDAPI_KEY to enable live Indian Railways sync.',
     });
+  }
+
+  if (p === '/api/train-search') {
+    const q = (parsed.searchParams.get('q') || '').trim();
+    const limit = Math.min(Math.max(parseInt(parsed.searchParams.get('limit') || '15', 10) || 15, 1), 30);
+    if (!q) return sendJson(res, 200, { query: q, trains: [] });
+    if (RAPIDAPI_KEY && RAPIDAPI_HOST.includes('irctc-indian-railway-pnr-status')) {
+      fetchRapidApiPath(`/autocomplete/train/${encodeURIComponent(q)}?limit=${limit}`)
+        .then((apiJson) => sendJson(res, 200, { query: q, source: 'live', trains: apiJson.data || apiJson }))
+        .catch(() => sendJson(res, 200, { query: q, source: 'local', trains: trains.filter((t) => t.no.includes(q) || t.name.toLowerCase().includes(q.toLowerCase())).slice(0, limit).map((t) => ({ trainNo: t.no, trainName: t.name })) }));
+      return;
+    }
+    const local = trains.filter((t) => t.no.includes(q) || t.name.toLowerCase().includes(q.toLowerCase())).slice(0, limit).map((t) => ({ trainNo: t.no, trainName: t.name }));
+    return sendJson(res, 200, { query: q, source: 'local', trains: local });
+  }
+
+  if (p.startsWith('/api/pnr/')) {
+    const pnr = decodeURIComponent(p.slice('/api/pnr/'.length)).trim().replace(/\D/g, '');
+    if (pnr.length !== 10) return sendJson(res, 400, { error: 'Please enter a valid 10-digit PNR number.' });
+    if (!RAPIDAPI_KEY) return sendJson(res, 503, { error: 'Live API key not configured.' });
+
+    const apiPath = `/getPNRStatus/${encodeURIComponent(pnr)}`;
+    fetchRapidApiPath(apiPath)
+      .then((apiJson) => sendJson(res, 200, { pnr, source: 'live', data: apiJson.data || apiJson }))
+      .catch((err) => sendJson(res, 502, { error: err.message || 'PNR lookup failed' }));
+    return;
+  }
+
+  if (p === '/api/fare') {
+    const fromCode = (parsed.searchParams.get('from') || '').trim().toUpperCase();
+    const toCode = (parsed.searchParams.get('to') || '').trim().toUpperCase();
+    const cls = (parsed.searchParams.get('class') || '3A').trim().toUpperCase();
+    const quota = (parsed.searchParams.get('quota') || 'GN').trim().toUpperCase();
+    const adults = Math.max(1, parseInt(parsed.searchParams.get('adults') || '1', 10) || 1);
+    const children = Math.max(0, parseInt(parsed.searchParams.get('children') || '0', 10) || 0);
+    if (!fromCode || !toCode) return sendJson(res, 400, { error: 'from and to station codes are required.' });
+    if (!RAPIDAPI_KEY) return sendJson(res, 503, { error: 'Live API key not configured.' });
+
+    const cacheKey = `fare_${fromCode}_${toCode}_${cls}_${quota}`;
+    const cached = readLiveCache(cacheKey);
+    if (cached) return sendJson(res, 200, { ...cached, source: 'live-cache' });
+
+    const apiPath = `/fare?adults=${adults}&from=${encodeURIComponent(fromCode)}&to=${encodeURIComponent(toCode)}&class=${encodeURIComponent(cls)}&children=${children}&quota=${encodeURIComponent(quota)}`;
+    fetchRapidApiPath(apiPath)
+      .then((apiJson) => {
+        const entry = writeLiveCache(cacheKey, { from: fromCode, to: toCode, class: cls, quota, source: 'live', data: apiJson.data || apiJson });
+        sendJson(res, 200, entry);
+      })
+      .catch((err) => sendJson(res, 502, { error: err.message || 'Fare fetch failed' }));
+    return;
+  }
+
+  if (p.startsWith('/api/live-status/')) {
+    const tno = decodeURIComponent(p.slice('/api/live-status/'.length)).trim();
+    if (!RAPIDAPI_KEY) return sendJson(res, 503, { error: 'Live API key not configured.' });
+    const cacheKey = `live_status_${tno}`;
+    const cached = readLiveCache(cacheKey);
+    if (cached && Date.now() - cached.fetchedAt < 5 * 60 * 1000) {
+      return sendJson(res, 200, { ...cached, source: 'live-cache' });
+    }
+    const apiPath = `/live-train/${encodeURIComponent(tno)}/status`;
+    fetchRapidApiPath(apiPath)
+      .then((apiJson) => {
+        const entry = writeLiveCache(cacheKey, { trainNo: tno, source: 'live', data: apiJson.data || apiJson });
+        sendJson(res, 200, entry);
+      })
+      .catch((err) => sendJson(res, 502, { error: err.message || 'Live status fetch failed' }));
+    return;
   }
 
   if (p.startsWith('/api/live/train/')) {
