@@ -160,6 +160,28 @@
           </div>
         </form>
 
+        <!-- Quick Live Tools: PNR, Live Running Status, Fare -->
+        <div class="quick-routes" style="gap:10px;padding-top:12px;">
+          <span class="qr-label">Live Tools:</span>
+          <form id="pnrToolForm" style="display:inline-flex;gap:6px;align-items:center;">
+            <input id="pnrToolInput" type="text" maxlength="10" placeholder="10-digit PNR" style="width:128px;border:1px solid var(--border);border-radius:8px;padding:5px 9px;font-family:inherit;font-size:0.78rem;font-weight:600;" />
+            <button type="submit" class="qr-chip" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;">Check PNR</button>
+          </form>
+          <form id="liveStatusToolForm" style="display:inline-flex;gap:6px;align-items:center;">
+            <input id="liveStatusToolInput" type="text" maxlength="6" placeholder="Train No (e.g. 12296)" style="width:142px;border:1px solid var(--border);border-radius:8px;padding:5px 9px;font-family:inherit;font-size:0.78rem;font-weight:600;" />
+            <button type="submit" class="qr-chip" style="background:#ecfdf5;color:#065f46;border-color:#a7f3d0;">Live Status</button>
+          </form>
+          <div style="display:inline-flex;gap:6px;align-items:center;">
+            <select id="fareClassSelect" style="border:1px solid var(--border);border-radius:8px;padding:4px 7px;font-family:inherit;font-size:0.78rem;font-weight:600;background:#fff;">
+              <option value="SL">SL</option>
+              <option value="3A" selected>3A</option>
+              <option value="2A">2A</option>
+              <option value="1A">1A</option>
+            </select>
+            <button type="button" id="fareToolBtn" class="qr-chip" style="background:#fffbeb;color:#92400e;border-color:#fde68a;">Check Fare</button>
+          </div>
+        </div>
+
         <!-- Quick Demo Examples -->
         <div class="quick-routes">
           <span class="qr-label">Try popular:</span>

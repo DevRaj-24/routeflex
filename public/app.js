@@ -876,6 +876,76 @@
       $('toBadge').textContent = pTo;
     }
 
+    // Live Tools: PNR, Live Running Status, Fare
+    const openToolModal = (badge, title, subtitle, htmlContent) => {
+      $('modalType').textContent = badge;
+      $('modalTitle').textContent = title;
+      $('modalMeta').textContent = subtitle || '';
+      $('modalBody').innerHTML = htmlContent;
+      $('timetableModal').classList.remove('hidden');
+    };
+
+    const renderKeyVals = (obj) => {
+      if (!obj || typeof obj !== 'object') {
+        return `<pre style="white-space:pre-wrap;font-size:0.8rem;background:#f8fafd;padding:12px;border-radius:10px;border:1px solid #e2e8f2;">${escapeHtml(JSON.stringify(obj, null, 2))}</pre>`;
+      }
+      return `<pre style="white-space:pre-wrap;font-size:0.8rem;background:#f8fafd;padding:12px;border-radius:10px;border:1px solid #e2e8f2;max-height:70vh;overflow:auto;">${escapeHtml(JSON.stringify(obj, null, 2))}</pre>`;
+    };
+
+    if ($('pnrToolForm')) {
+      $('pnrToolForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pnr = $('pnrToolInput').value.trim().replace(/\D/g, '');
+        if (pnr.length !== 10) {
+          openToolModal('PNR', 'Invalid PNR', '', '<div class="error-banner">Please enter a valid 10-digit PNR number.</div>');
+          return;
+        }
+        openToolModal('PNR', `Checking PNR ${pnr}…`, 'Live Indian Railways lookup', '<div class="loading-banner" style="box-shadow:none;border:0"><div class="spinner"></div><span>Fetching live PNR status…</span></div>');
+        try {
+          const res = await fetch(`/api/pnr/${encodeURIComponent(pnr)}`);
+          const d = await res.json();
+          if (!res.ok) throw new Error(d.error || 'PNR lookup failed');
+          openToolModal('PNR', `PNR ${pnr}`, `Source: ${d.source || 'live'}`, renderKeyVals(d.data));
+        } catch (err) {
+          openToolModal('PNR', `PNR ${pnr}`, '', `<div class="error-banner">${escapeHtml(err.message)}</div>`);
+        }
+      });
+    }
+
+    if ($('liveStatusToolForm')) {
+      $('liveStatusToolForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const tno = $('liveStatusToolInput').value.trim();
+        if (!tno) return;
+        openToolModal('LIVE', `Train ${tno} Running Status`, 'Fetching live position…', '<div class="loading-banner" style="box-shadow:none;border:0"><div class="spinner"></div><span>Fetching live train status…</span></div>');
+        try {
+          const res = await fetch(`/api/live-status/${encodeURIComponent(tno)}`);
+          const d = await res.json();
+          if (!res.ok) throw new Error(d.error || 'Live status fetch failed');
+          openToolModal('LIVE', `Train ${tno} Live Status`, `Source: ${d.source || 'live'}`, renderKeyVals(d.data));
+        } catch (err) {
+          openToolModal('LIVE', `Train ${tno}`, '', `<div class="error-banner">${escapeHtml(err.message)}</div>`);
+        }
+      });
+    }
+
+    if ($('fareToolBtn')) {
+      $('fareToolBtn').addEventListener('click', async () => {
+        const cls = $('fareClassSelect') ? $('fareClassSelect').value : '3A';
+        const from = state.fromCode;
+        const to = state.toCode;
+        openToolModal('FARE', `${from} → ${to} (${cls})`, 'Fetching live fare…', '<div class="loading-banner" style="box-shadow:none;border:0"><div class="spinner"></div><span>Checking fare estimate…</span></div>');
+        try {
+          const res = await fetch(`/api/fare?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&class=${encodeURIComponent(cls)}&quota=GN`);
+          const d = await res.json();
+          if (!res.ok) throw new Error(d.error || 'Fare fetch failed');
+          openToolModal('FARE', `Fare: ${from} → ${to} (${cls})`, `Source: ${d.source || 'live'}`, renderKeyVals(d.data));
+        } catch (err) {
+          openToolModal('FARE', `Fare: ${from} → ${to}`, '', `<div class="error-banner">${escapeHtml(err.message)}</div>`);
+        }
+      });
+    }
+
     // Default Travel Date picker to tomorrow (YYYY-MM-DD)
     if ($('dateInput')) {
       const tmr = new Date(Date.now() + 86400000);
