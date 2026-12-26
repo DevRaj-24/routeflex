@@ -643,10 +643,10 @@ function inferTrainTypeSimple(no, label) {
 }
 
 async function getLiveBetweenStations(originSt, destSt, dateStr) {
-  if (!RAPIDAPI_KEY) return [];
+  if (!RAPIDAPI_KEY) return { fetched: false, items: [] };
   const cacheKey = `tbs_${originSt.code}_${destSt.code}_${dateStr}`;
   const cached = readLiveCache(cacheKey);
-  if (cached && Array.isArray(cached.items)) return cached.items;
+  if (cached && Array.isArray(cached.items)) return { fetched: true, items: cached.items };
   try {
     const apiJson = await fetchRapidApiBetweenStations(originSt.code, destSt.code, dateStr);
     const rawList = Array.isArray(apiJson && apiJson.data)
@@ -656,9 +656,9 @@ async function getLiveBetweenStations(originSt, destSt, dateStr) {
       .map((item) => normalizeBetweenStationsItem(item, originSt, destSt))
       .filter(Boolean);
     writeLiveCache(cacheKey, { items });
-    return items;
+    return { fetched: true, items };
   } catch (_) {
-    return [];
+    return { fetched: false, items: [] };
   }
 }
 
@@ -1043,12 +1043,14 @@ const server = http.createServer((req, res) => {
     const destAllMap = new Map([[destSt.code, 0]]);
     for (const s of nearbyDests) destAllMap.set(s.code, s.distanceKm);
 
-    // 1. Exact Direct Trains (local + live RapidAPI merge, keeping non-exact origins in nearbyDirect)
+    // 1. Exact Direct Trains (trust live API when fetched; fall back to local otherwise)
     const exactLocal = findDirectTrains(fromExactMap, destExactMap);
-    getLiveBetweenStations(originSt, destSt, journeyDate).then((liveItems) => {
+    getLiveBetweenStations(originSt, destSt, journeyDate).then(({ fetched: liveFetched, items: liveItems }) => {
       const exactMap = new Map();
       const liveNearby = [];
-      for (const t of exactLocal) exactMap.set(t.trainNo, t);
+      if (!liveFetched) {
+        for (const t of exactLocal) exactMap.set(t.trainNo, t);
+      }
       for (const lt of liveItems) {
         if (lt.fromCode === originSt.code && lt.toCode === destSt.code) {
           exactMap.set(lt.trainNo, lt);
